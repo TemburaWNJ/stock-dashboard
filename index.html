@@ -91,8 +91,8 @@
         <svg class="trend-chart" id="trend-value-chart" viewBox="0 0 420 154" role="img" aria-label="總市值折線圖"></svg>
       </div>
       <div class="trend-panel">
-        <div class="trend-panel-title"><span>累積市值變動（首日為 0）</span><span id="trend-change-range">—</span></div>
-        <svg class="trend-chart" id="trend-change-chart" viewBox="0 0 360 154" role="img" aria-label="自觀察期首日起的估算累積市值變動折線圖"></svg>
+        <div class="trend-panel-title"><span>每日差值造成的影響</span><span id="trend-change-range">—</span></div>
+        <svg class="trend-chart" id="trend-change-chart" viewBox="0 0 360 154" role="img" aria-label="每日估算漲跌柱狀圖"></svg>
       </div>
     </div>
     <div class="trend-insight">
@@ -374,23 +374,17 @@
   }
   function renderChangeChart(rows) {
     const svg = document.getElementById('trend-change-chart'); if (!svg) return;
-    const width = 360, height = 154, padX = 18, padY = 20;
-    let running = 0;
-    const values = rows.map((r, i) => {
-      if (i > 0) running += Number(r.dailyChange) || 0;
-      return running;
-    });
-    const min = Math.min(0, ...values), max = Math.max(0, ...values), span = Math.max(1, max - min);
-    const plotH = height - padY * 2;
-    const y = v => padY + (max - v) / span * plotH;
-    const pts = values.map((v, i) => [
-      padX + (values.length === 1 ? 0 : i * (width - padX * 2) / (values.length - 1)), y(v)
-    ]);
-    const line = pts.map(p => p.map(n => n.toFixed(1)).join(',')).join(' ');
-    const zeroY = y(0), finalValue = values[values.length - 1] || 0;
-    const stroke = finalValue >= 0 ? 'var(--pos)' : 'var(--neg)';
-    svg.innerHTML = `<line class="trend-zero" x1="${padX}" y1="${zeroY.toFixed(1)}" x2="${width-padX}" y2="${zeroY.toFixed(1)}"></line><polyline points="${line}" fill="none" stroke="${stroke}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></polyline><circle cx="${pts[pts.length-1][0].toFixed(1)}" cy="${pts[pts.length-1][1].toFixed(1)}" r="4" fill="${stroke}"></circle><text class="trend-axis" x="${padX}" y="12">${signedMoney(max)}</text><text class="trend-axis" x="${padX}" y="${height-3}">${signedMoney(min)}</text><text class="trend-axis" x="${width-padX}" y="${Math.max(12,zeroY-4).toFixed(1)}" text-anchor="end">0</text>`;
-    setTrendText('trend-change-range', signedMoney(finalValue), trendClass(finalValue));
+    const width = 360, height = 154, pad = 16, changes = rows.map(r => Number(r.dailyChange));
+    const maxAbs = Math.max(1, ...changes.map(v => Math.abs(v))), zeroY = height / 2, gap = 4;
+    const barW = Math.max(5, (width - pad * 2) / changes.length - gap);
+    const bars = changes.map((v,i) => {
+      const x = pad + i * ((width - pad * 2) / changes.length) + gap / 2;
+      const h = Math.max(2, Math.abs(v) / maxAbs * (height / 2 - pad));
+      const y = v >= 0 ? zeroY - h : zeroY;
+      return `<rect class="${v >= 0 ? 'trend-bar-up' : 'trend-bar-down'}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${h.toFixed(1)}" rx="2"></rect>`;
+    }).join('');
+    svg.innerHTML = `<line class="trend-zero" x1="${pad}" y1="${zeroY}" x2="${width-pad}" y2="${zeroY}"></line>${bars}<text class="trend-axis" x="${pad}" y="12">+${money(maxAbs)}</text><text class="trend-axis" x="${pad}" y="150">-${money(maxAbs)}</text>`;
+    setTrendText('trend-change-range', `±${money(maxAbs)}`);
   }
   function renderTrend(rows) {
     const clean = rows.map(r => ({date:r.date, dailyChange:Number(r.dailyChange), totalValue:Number(r.totalValue)})).filter(r => r.date && Number.isFinite(r.dailyChange) && Number.isFinite(r.totalValue)).sort((a,b) => String(a.date).localeCompare(String(b.date))).slice(-30);
