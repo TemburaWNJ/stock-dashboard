@@ -601,7 +601,12 @@
   },
   {
     "date": "2026-12-11",
-    "dailyChange": -84093,
-    "totalValue": 1653840
+    "dailyChange": -88163,
+    "totalValue": 1649770
+  },
+  {
+    "date": "2026-12-14",
+    "dailyChange": 36845,
+    "totalValue": 1688007
   }
 ]
