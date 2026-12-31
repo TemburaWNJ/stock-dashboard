@@ -663,5 +663,10 @@
     "date": "2026-12-30",
     "dailyChange": 17567,
     "totalValue": 1744545
+  },
+  {
+    "date": "2026-12-31",
+    "dailyChange": -20961,
+    "totalValue": 1722325
   }
 ]
